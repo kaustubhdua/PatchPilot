@@ -248,7 +248,7 @@ def analyze_consequences(
     modules, edges, warnings = index_repository(root)
     parsed = parse_unified_diff(diff)
     changed = sorted({
-        item.path.replace("\\", "/")
+            file_path = item.path.replace("\\", "/")
         for item in parsed
         if item.path and not item.deleted
     })
@@ -314,13 +314,13 @@ def analyze_consequences(
     if coverage_data is not None:
         coverage_files = coverage_data.get("files", {})
         for item in parsed:
-            file_path = item.path.replace("\\\\", "/")
+            file_path = item.path.replace("\\", "/")
             file_record = next(
                 (
                     value
                     for key, value in coverage_files.items()
-                    if key.replace("\\\\", "/").endswith(file_path)
-                    or file_path.endswith(key.replace("\\\\", "/"))
+                    if key.replace("\\", "/").endswith(file_path)
+                    or file_path.endswith(key.replace("\\", "/"))
                 ),
                 {},
             )
@@ -330,10 +330,11 @@ def analyze_consequences(
                     test_id = context.split("|", 1)[0]
                     test_path = test_id.split("::", 1)[0]
                     if test_path.endswith(".py"):
-                        coverage_tests.add(test_path.replace("\\\\", "/"))
+                        coverage_tests.add(test_path.replace("\\", "/"))
 
     graph_tests = set(impacted_test_paths)
-    impacted.sort(key=lambda item: (item.depth, item.path))    return ConsequenceReport(
+    impacted.sort(key=lambda item: (item.depth, item.path))
+    return ConsequenceReport(
         repository=str(root),
         changed_files=changed,
         impacted_files=impacted,
