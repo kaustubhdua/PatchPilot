@@ -144,6 +144,8 @@ patchpilot consequence --repo-root . --diff-file change.diff
 patchpilot consequence --repo-root . --diff-file change.diff --json
 
 # Optional changed-line baseline from coverage.py per-test contexts
+python -m pip install pytest-cov coverage
+pytest --cov=src --cov-context=test
 coverage json --show-contexts -o coverage.json
 patchpilot consequence --repo-root . --diff-file change.diff --coverage-json coverage.json
 ~~~
