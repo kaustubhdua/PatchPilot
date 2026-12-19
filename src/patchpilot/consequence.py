@@ -128,7 +128,10 @@ def _relative_import_name(node: ast.ImportFrom, current: _Module) -> list[str]:
     if node.level == 0:
         if not node.module:
             return []
-        return [node.module, *(f"{node.module}.{alias.name}" for alias in node.names if alias.name != "*")]
+        return [
+            node.module,
+            *(f"{node.module}.{alias.name}" for alias in node.names if alias.name != "*"),
+        ]
     package = (
         current.module
         if current.path.endswith("__init__.py")
