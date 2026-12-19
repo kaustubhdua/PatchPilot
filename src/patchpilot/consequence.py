@@ -126,7 +126,9 @@ def _resolve_import(module: str, modules: dict[str, _Module]) -> str | None:
 
 def _relative_import_name(node: ast.ImportFrom, current: _Module) -> list[str]:
     if node.level == 0:
-        return [node.module] if node.module else []
+        if not node.module:
+            return []
+        return [node.module, *(f"{node.module}.{alias.name}" for alias in node.names if alias.name != "*")]
     package = (
         current.module
         if current.path.endswith("__init__.py")
@@ -138,8 +140,8 @@ def _relative_import_name(node: ast.ImportFrom, current: _Module) -> list[str]:
     except (ImportError, ValueError):
         return []
     if node.module:
-        return [base]
-    return [f"{base}.{alias.name}" for alias in node.names]
+        return [base, *(f"{base}.{alias.name}" for alias in node.names if alias.name != "*")]
+    return [f"{base}.{alias.name}" for alias in node.names if alias.name != "*"]
 
 
 def _safe_python_files(root: Path) -> Iterable[Path]:
@@ -259,8 +261,23 @@ def analyze_consequences(
     }))
     changed = sorted(set(changed))
 
-    reverse: dict[str, list[GraphEdge]] = {}
-    for edge in edges:
+    deleted_modules = {
+        _module_name(root / item.path, root): item.path
+        for item in parsed
+        if item.deleted and item.path
+    }
+    for module in modules.values():
+        for imported in sorted(module.imports):
+            deleted_path = deleted_modules.get(imported)
+            if deleted_path:
+                edges.append(GraphEdge(
+                    source=module.path,
+                    target=deleted_path,
+                    kind="imports-deleted-module",
+                    evidence=f"{module.module} imports deleted module {imported}",
+                ))
+
+    reverse: dict[str, list[GraphEdge]] = {}    for edge in edges:
         reverse.setdefault(edge.target, []).append(edge)
 
     queue = deque((path, 0, [path], []) for path in changed)
