@@ -91,3 +91,20 @@ def test_unknown_changed_file_is_reported_without_failing(tmp_path: Path):
 def test_analysis_limits_are_validated(tmp_path: Path):
     with pytest.raises(ValueError, match="max_depth"):
         analyze_consequences(tmp_path, "diff", max_depth=0)
+
+
+def test_relative_imports_resolve_and_deleted_modules_propagate(tmp_path: Path):
+    write(tmp_path, "src/pkg/__init__.py", "")
+    write(tmp_path, "src/pkg/core.py", "def run():\\n    return True\\n")
+    write(tmp_path, "src/pkg/consumer.py", "from . import core\\n\\ndef use():\\n    return core.run()\\n")
+    diff = (
+        "diff --git a/src/pkg/core.py b/src/pkg/core.py\\n"
+        "deleted file mode 100644\\n"
+        "--- a/src/pkg/core.py\\n+++ /dev/null\\n"
+        "@@ -1,2 +0,0 @@\\n"
+        "-def run():\\n"
+        "-    return True\\n"
+    )
+    report = analyze_consequences(tmp_path, diff)
+    assert report.changed_files == ["src/pkg/core.py"]
+    assert "src/pkg/consumer.py" in {item.path for item in report.impacted_files}
