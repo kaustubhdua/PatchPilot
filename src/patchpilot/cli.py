@@ -36,7 +36,11 @@ def build_parser() -> argparse.ArgumentParser:
     consequence.add_argument("--repo-root", type=Path, required=True)
     consequence.add_argument("--diff-file", type=Path, required=True)
     consequence.add_argument("--max-depth", type=int, default=5)
-    consequence.add_argument("--coverage-json", type=Path, help="coverage.py JSON exported with --show-contexts.")
+    consequence.add_argument(
+        "--coverage-json",
+        type=Path,
+        help="coverage.py JSON exported with --show-contexts.",
+    )
     consequence.add_argument("--json", action="store_true", help="Print the full JSON report.")
     return parser
 
