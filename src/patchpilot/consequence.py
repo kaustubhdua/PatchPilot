@@ -204,12 +204,14 @@ def index_repository(
         for imported in sorted(module.imports):
             target = _resolve_import(imported, modules)
             if target and target != module.path:
-                edges.append(GraphEdge(
-                    source=module.path,
-                    target=target,
-                    kind="imports",
-                    evidence=f"{module.module} imports {imported}",
-                ))
+                edges.append(
+                    GraphEdge(
+                        source=module.path,
+                        target=target,
+                        kind="imports",
+                        evidence=f"{module.module} imports {imported}",
+                    )
+                )
 
     symbol_owners: dict[str, list[str]] = {}
     for module in modules.values():
@@ -219,12 +221,14 @@ def index_repository(
         for caller, callee in module.calls:
             for owner in symbol_owners.get(callee, []):
                 if owner != module.path:
-                    edges.append(GraphEdge(
-                        source=module.path,
-                        target=owner,
-                        kind="calls-symbol",
-                        evidence=f"{module.path}:{caller} calls symbol {callee} defined in {owner}",
-                    ))
+                    edges.append(
+                        GraphEdge(
+                            source=module.path,
+                            target=owner,
+                            kind="calls-symbol",
+                            evidence=f"{module.path}:{caller} calls symbol {callee} defined in {owner}",
+                        )
+                    )
 
     # Deduplicate exact edges while preserving deterministic ordering.
     unique: dict[tuple[str, str], GraphEdge] = {}
@@ -275,12 +279,14 @@ def analyze_consequences(
         for imported in sorted(module.imports):
             deleted_path = deleted_modules.get(imported)
             if deleted_path:
-                edges.append(GraphEdge(
-                    source=module.path,
-                    target=deleted_path,
-                    kind="imports-deleted-module",
-                    evidence=f"{module.module} imports deleted module {imported}",
-                ))
+                edges.append(
+                    GraphEdge(
+                        source=module.path,
+                        target=deleted_path,
+                        kind="imports-deleted-module",
+                        evidence=f"{module.module} imports deleted module {imported}",
+                    )
+                )
 
     reverse: dict[str, list[GraphEdge]] = {}
     for edge in edges:
@@ -306,14 +312,16 @@ def analyze_consequences(
             is_test = bool(module and module.is_test)
             if is_test:
                 impacted_test_paths.add(dependent)
-            impacted.append(Consequence(
-                path=dependent,
-                depth=depth + 1,
-                relationship=edge.kind,
-                causal_path=next_chain,
-                confidence="medium" if edge.kind == "imports" else "low",
-                edge_evidence=next_evidence,
-            ))
+            impacted.append(
+                Consequence(
+                    path=dependent,
+                    depth=depth + 1,
+                    relationship=edge.kind,
+                    causal_path=next_chain,
+                    confidence="medium" if edge.kind == "imports" else "low",
+                    edge_evidence=next_evidence,
+                )
+            )
             queue.append((dependent, depth + 1, next_chain, next_evidence))
 
     changed_modules = {m.path: m for m in modules.values()}
