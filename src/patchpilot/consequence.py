@@ -39,6 +39,9 @@ class ConsequenceReport:
     changed_files: list[str]
     impacted_files: list[Consequence]
     targeted_tests: list[str]
+    coverage_selected_tests: list[str]
+    graph_only_tests: list[str]
+    shared_tests: list[str]
     warnings: list[str]
     graph_stats: dict[str, int]
     analysis_mode: str = "static-python-ast"
@@ -229,6 +232,7 @@ def analyze_consequences(
     *,
     max_depth: int = 5,
     max_impacted_files: int = 200,
+    coverage_data: dict | None = None,
 ) -> ConsequenceReport:
     """Predict downstream Python file and test impact from a unified diff.
 
@@ -306,12 +310,37 @@ def analyze_consequences(
     if len(impacted) >= max_impacted_files:
         warnings.append("Impact traversal reached max_impacted_files; results are truncated.")
 
-    impacted.sort(key=lambda item: (item.depth, item.path))
-    return ConsequenceReport(
+    coverage_tests: set[str] = set()
+    if coverage_data is not None:
+        coverage_files = coverage_data.get("files", {})
+        for item in parsed:
+            file_path = item.path.replace("\\\\", "/")
+            file_record = next(
+                (
+                    value
+                    for key, value in coverage_files.items()
+                    if key.replace("\\\\", "/").endswith(file_path)
+                    or file_path.endswith(key.replace("\\\\", "/"))
+                ),
+                {},
+            )
+            contexts = file_record.get("contexts", {})
+            for line_number in item.added_line_numbers:
+                for context in contexts.get(str(line_number), []):
+                    test_id = context.split("|", 1)[0]
+                    test_path = test_id.split("::", 1)[0]
+                    if test_path.endswith(".py"):
+                        coverage_tests.add(test_path.replace("\\\\", "/"))
+
+    graph_tests = set(impacted_test_paths)
+    impacted.sort(key=lambda item: (item.depth, item.path))    return ConsequenceReport(
         repository=str(root),
         changed_files=changed,
         impacted_files=impacted,
         targeted_tests=sorted(impacted_test_paths),
+        coverage_selected_tests=sorted(coverage_tests),
+        graph_only_tests=sorted(graph_tests - coverage_tests),
+        shared_tests=sorted(graph_tests & coverage_tests),
         warnings=warnings,
         graph_stats={
             "modules": len(modules),
