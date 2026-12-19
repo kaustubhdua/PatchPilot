@@ -38,13 +38,25 @@ def test_login():
         "@@ -1,2 +1,2 @@\n"
         "-    return bool(token)\n+    return token == 'valid'\n"
     )
-    report = analyze_consequences(tmp_path, diff)
+    report = analyze_consequences(
+        tmp_path,
+        diff,
+        coverage_data={
+            "files": {
+                "src/app/auth.py": {
+                    "contexts": {"1": ["tests/test_coverage.py::test_auth|run"]}
+                }
+            }
+        },
+    )
 
     assert report.changed_files == ["src/app/auth.py"]
     impacted = {item.path for item in report.impacted_files}
     assert "src/app/middleware.py" in impacted
     assert "tests/test_login.py" in impacted
     assert "tests/test_login.py" in report.targeted_tests
+    assert report.coverage_selected_tests == ["tests/test_coverage.py"]
+    assert report.graph_only_tests == ["tests/test_login.py"]
     test_impact = next(item for item in report.impacted_files if item.path == "tests/test_login.py")
     assert test_impact.causal_path == [
         "src/app/auth.py",
