@@ -9,6 +9,7 @@ from pathlib import Path
 from pydantic import ValidationError
 
 from patchpilot.analyzer import analyze
+from patchpilot.consequence import analyze_consequences
 from patchpilot.models import AnalyzeRequest
 
 
@@ -28,12 +29,37 @@ def build_parser() -> argparse.ArgumentParser:
     command.add_argument("--base-ref", default="base")
     command.add_argument("--head-ref", default="head")
     command.add_argument("--json", action="store_true", help="Print the full JSON response.")
+    consequence = subparsers.add_parser("consequence", help="Trace downstream impact in a local Python repository.")
+    consequence.add_argument("--repo-root", type=Path, required=True)
+    consequence.add_argument("--diff-file", type=Path, required=True)
+    consequence.add_argument("--max-depth", type=int, default=5)
+    consequence.add_argument("--json", action="store_true", help="Print the full JSON report.")
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
+        if args.command == "consequence":
+            diff = args.diff_file.read_text(encoding="utf-8")
+            report = analyze_consequences(args.repo_root, diff, max_depth=args.max_depth)
+            if args.json:
+                import json
+                print(json.dumps(report.to_dict(), indent=2))
+                return 0
+            print(f"Consequence analysis: {len(report.changed_files)} changed file(s)")
+            print(f"Indexed {report.graph_stats.get('modules', 0)} modules and {report.graph_stats.get('edges', 0)} dependency edges.")
+            print("\nDownstream impact:")
+            for item in report.impacted_files:
+                print(f"  [depth {item.depth}] {item.path} ({item.relationship}, {item.confidence} confidence)")
+                print("    Causal path: " + " -> ".join(item.causal_path))
+            print("\nTargeted tests:")
+            for path in report.targeted_tests:
+                print(f"  - {path}")
+            for warning in report.warnings:
+                print(f"WARNING: {warning}")
+            print("\nPredictions are static hypotheses, not proof of runtime failure.")
+            return 0
         diff = args.diff_file.read_text(encoding="utf-8") if args.diff_file else sys.stdin.read()
         request = AnalyzeRequest(
             title=args.title,
@@ -42,7 +68,7 @@ def main(argv: list[str] | None = None) -> int:
             diff=diff,
         )
         result = analyze(request)
-    except (OSError, UnicodeError, ValidationError) as exc:
+    except (OSError, UnicodeError, ValidationError, ValueError) as exc:
         print(f"patchpilot: {exc}", file=sys.stderr)
         return 2
 
