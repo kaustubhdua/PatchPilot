@@ -226,7 +226,10 @@ def index_repository(
                             source=module.path,
                             target=owner,
                             kind="calls-symbol",
-                            evidence=f"{module.path}:{caller} calls symbol {callee} defined in {owner}",
+                            evidence=(
+    f"{module.path}:{caller} calls symbol {callee} "
+    + f"defined in {owner}"
+),
                         )
                     )
 
