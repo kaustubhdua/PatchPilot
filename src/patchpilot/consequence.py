@@ -6,6 +6,7 @@ repository code. Edges retain evidence so impact predictions remain inspectable.
 from __future__ import annotations
 
 import ast
+import importlib.util
 from collections import deque
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -29,6 +30,7 @@ class Consequence:
     relationship: str
     causal_path: list[str] = field(default_factory=list)
     confidence: str = "medium"
+    edge_evidence: list[str] = field(default_factory=list)
 
 
 @dataclass(slots=True)
@@ -109,18 +111,28 @@ def _module_name(path: Path, root: Path) -> str:
     return ".".join(parts)
 
 
-def _resolve_import(module: str, root: Path, modules: dict[str, _Module]) -> str | None:
-    candidates = [module]
+def _resolve_import(module: str, modules: dict[str, _Module]) -> str | None:
     parts = module.split(".")
     while parts:
         candidate = ".".join(parts)
         if candidate in modules:
             return modules[candidate].path
         parts.pop()
-    for candidate in candidates:
-        if candidate in modules:
-            return modules[candidate].path
     return None
+
+
+def _relative_import_name(node: ast.ImportFrom, current: _Module) -> list[str]:
+    if node.level == 0:
+        return [node.module] if node.module else []
+    package = current.module if current.path.endswith("__init__.py") else current.module.rpartition(".")[0]
+    relative = "." * node.level + (node.module or "")
+    try:
+        base = importlib.util.resolve_name(relative, package)
+    except (ImportError, ValueError):
+        return []
+    if node.module:
+        return [base]
+    return [f"{base}.{alias.name}" for alias in node.names]
 
 
 def _safe_python_files(root: Path) -> Iterable[Path]:
@@ -170,13 +182,13 @@ def index_repository(repository_root: str | Path) -> tuple[dict[str, _Module], l
         for node in ast.walk(tree):
             if isinstance(node, ast.Import):
                 module.imports.update(alias.name for alias in node.names)
-            elif isinstance(node, ast.ImportFrom) and node.module:
-                module.imports.add(node.module)
+            elif isinstance(node, ast.ImportFrom):
+                module.imports.update(_relative_import_name(node, module))
 
     edges: list[GraphEdge] = []
     for module in modules.values():
         for imported in sorted(module.imports):
-            target = _resolve_import(imported, root, modules)
+            target = _resolve_import(imported, modules)
             if target and target != module.path:
                 edges.append(GraphEdge(
                     source=module.path,
@@ -241,13 +253,13 @@ def analyze_consequences(
     for edge in edges:
         reverse.setdefault(edge.target, []).append(edge)
 
-    queue = deque((path, 0, [path]) for path in changed)
+    queue = deque((path, 0, [path], []) for path in changed)
     visited = set(changed)
     impacted: list[Consequence] = []
     impacted_test_paths: set[str] = set()
 
     while queue and len(impacted) < max_impacted_files:
-        current, depth, chain = queue.popleft()
+        current, depth, chain, evidence_chain = queue.popleft()
         if depth >= max_depth:
             continue
         for edge in reverse.get(current, []):
@@ -256,6 +268,7 @@ def analyze_consequences(
                 continue
             visited.add(dependent)
             next_chain = [*chain, dependent]
+            next_evidence = [*evidence_chain, edge.evidence]
             module = next((m for m in modules.values() if m.path == dependent), None)
             is_test = bool(module and module.is_test)
             if is_test:
@@ -266,8 +279,9 @@ def analyze_consequences(
                 relationship=edge.kind,
                 causal_path=next_chain,
                 confidence="medium" if edge.kind == "imports" else "low",
+                edge_evidence=next_evidence,
             ))
-            queue.append((dependent, depth + 1, next_chain))
+            queue.append((dependent, depth + 1, next_chain, next_evidence))
 
     changed_modules = {m.path: m for m in modules.values()}
     for path in changed:
