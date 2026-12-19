@@ -44,8 +44,11 @@ PatchPilot is built in incremental, testable milestones. A checked item means th
 - [ ] Handle pagination, rate limits, retries and unavailable patches
 
 ## M3 — Codebase context
-- [ ] Symbol index and dependency/call graph
-- [ ] Change-impact analysis and relevant test discovery
+- [x] Initial local Python AST module/symbol index and evidence-bearing import/call edges (prototype; limitations documented)
+- [x] Initial reverse-dependency impact propagation with causal file paths and import-reachable test discovery (prototype)
+- [ ] Resolve symbols and calls with lexical scope, aliases, relative imports, and framework-aware semantics
+- [ ] Add TypeScript/JavaScript and additional language indexes
+- [ ] Add API contracts, database lineage, route and user-journey relationships
 - [ ] Versioned snapshots with retention and deletion controls
 
 ## M4 — Product experience
@@ -63,6 +66,7 @@ PatchPilot is built in incremental, testable milestones. A checked item means th
 
 ## M6 — Safe validation and release
 - [ ] Disposable, isolated runners with CPU, memory, time and disk limits
+- [ ] Compare changed-line test selection against consequence-graph test selection on historical regressions
 - [ ] No ambient secrets; deny network access by default
 - [ ] Representative benchmark dataset, baselines and reproducible evaluation
 - [ ] Threat model, dependency scanning, observability and incident runbooks
