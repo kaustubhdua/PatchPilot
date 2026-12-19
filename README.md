@@ -142,6 +142,10 @@ PatchPilot now offers an opt-in local command that indexes a checked-out Python 
 ~~~bash
 patchpilot consequence --repo-root . --diff-file change.diff
 patchpilot consequence --repo-root . --diff-file change.diff --json
+
+# Optional changed-line baseline from coverage.py per-test contexts
+coverage json --show-contexts -o coverage.json
+patchpilot consequence --repo-root . --diff-file change.diff --coverage-json coverage.json
 ~~~
 
 See [consequence engine documentation](docs/consequence-engine.md) for supported relationships, confidence boundaries, and the planned benchmark.
