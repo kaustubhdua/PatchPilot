@@ -3,6 +3,7 @@
 This module is deliberately static: it never imports, executes, installs, or evaluates
 repository code. Edges retain evidence so impact predictions remain inspectable.
 """
+
 from __future__ import annotations
 
 import ast
