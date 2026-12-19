@@ -58,6 +58,8 @@ def test_login():
     assert report.coverage_selected_tests == ["tests/test_coverage.py"]
     assert report.graph_only_tests == ["tests/test_login.py"]
     test_impact = next(item for item in report.impacted_files if item.path == "tests/test_login.py")
+    assert len(test_impact.edge_evidence) == 2
+    assert any("imports app.middleware" in evidence for evidence in test_impact.edge_evidence)
     assert test_impact.causal_path == [
         "src/app/auth.py",
         "src/app/middleware.py",
