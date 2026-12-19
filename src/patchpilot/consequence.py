@@ -124,7 +124,11 @@ def _resolve_import(module: str, modules: dict[str, _Module]) -> str | None:
 def _relative_import_name(node: ast.ImportFrom, current: _Module) -> list[str]:
     if node.level == 0:
         return [node.module] if node.module else []
-    package = current.module if current.path.endswith("__init__.py") else current.module.rpartition(".")[0]
+    package = (
+        current.module
+        if current.path.endswith("__init__.py")
+        else current.module.rpartition(".")[0]
+    )
     relative = "." * node.level + (node.module or "")
     try:
         base = importlib.util.resolve_name(relative, package)
@@ -142,7 +146,9 @@ def _safe_python_files(root: Path) -> Iterable[Path]:
             yield path
 
 
-def index_repository(repository_root: str | Path) -> tuple[dict[str, _Module], list[GraphEdge], list[str]]:
+def index_repository(
+    repository_root: str | Path,
+) -> tuple[dict[str, _Module], list[GraphEdge], list[str]]:
     """Index Python modules and conservative import/call relationships."""
     root = Path(repository_root).expanduser().resolve()
     if not root.is_dir():
