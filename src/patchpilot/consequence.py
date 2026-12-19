@@ -253,7 +253,7 @@ def analyze_consequences(
     modules, edges, warnings = index_repository(root)
     parsed = parse_unified_diff(diff)
     changed = sorted({
-            file_path = item.path.replace("\\", "/")
+        item.path.replace("\\", "/")
         for item in parsed
         if item.path
     })
@@ -280,7 +280,8 @@ def analyze_consequences(
                     evidence=f"{module.module} imports deleted module {imported}",
                 ))
 
-    reverse: dict[str, list[GraphEdge]] = {}    for edge in edges:
+    reverse: dict[str, list[GraphEdge]] = {}
+    for edge in edges:
         reverse.setdefault(edge.target, []).append(edge)
 
     queue = deque((path, 0, [path], []) for path in changed)
@@ -334,7 +335,7 @@ def analyze_consequences(
     if coverage_data is not None:
         coverage_files = coverage_data.get("files", {})
         for item in parsed:
-            file_path = item.path.replace("\\", "/")
+        item.path.replace("\\", "/")
             file_record = next(
                 (
                     value
