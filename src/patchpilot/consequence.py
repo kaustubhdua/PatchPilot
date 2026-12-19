@@ -226,10 +226,7 @@ def index_repository(
                             source=module.path,
                             target=owner,
                             kind="calls-symbol",
-                            evidence=(
-                                f"{module.path}:{caller} calls symbol {callee} "
-                                f"defined in {owner}"
-                            ),
+                            evidence=f"{module.path}:{caller} calls symbol {callee} defined in {owner}",
                         )
                     )
 
@@ -261,16 +258,12 @@ def analyze_consequences(
     root = Path(repository_root).expanduser().resolve()
     modules, edges, warnings = index_repository(root)
     parsed = parse_unified_diff(diff)
-    changed = sorted({
-        item.path.replace("\\", "/")
-        for item in parsed
-        if item.path
-    })
-    changed.extend(sorted({
-        item.old_path.replace("\\", "/")
-        for item in parsed
-        if item.renamed and item.old_path
-    }))
+    changed = sorted({item.path.replace("\\", "/") for item in parsed if item.path})
+    changed.extend(
+        sorted(
+            {item.old_path.replace("\\", "/") for item in parsed if item.renamed and item.old_path}
+        )
+    )
     changed = sorted(set(changed))
 
     deleted_modules = {
