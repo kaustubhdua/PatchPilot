@@ -227,7 +227,9 @@ def index_repository(
                     ))
 
     # Deduplicate exact edges while preserving deterministic ordering.
-    unique = {(edge.source, edge.target, edge.kind): edge for edge in edges}
+    unique: dict[tuple[str, str], GraphEdge] = {}
+    for edge in edges:
+        unique.setdefault((edge.source, edge.target), edge)
     return modules, sorted(unique.values(), key=lambda e: (e.source, e.target, e.kind)), warnings
 
 
