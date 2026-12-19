@@ -46,7 +46,11 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "consequence":
             diff = args.diff_file.read_text(encoding="utf-8")
-            coverage_data = (\n                json.loads(args.coverage_json.read_text(encoding="utf-8"))\n                if args.coverage_json\n                else None\n            )\n            report = analyze_consequences(\n                args.repo_root, diff, max_depth=args.max_depth, coverage_data=coverage_data\n            )
+            coverage_data = (
+                json.loads(args.coverage_json.read_text(encoding="utf-8"))
+                if args.coverage_json
+                else None
+            )
             if args.json:
                 print(json.dumps(report.to_dict(), indent=2))
                 return 0
@@ -61,13 +65,13 @@ def main(argv: list[str] | None = None) -> int:
                     f"({item.relationship}, {item.confidence} confidence)"
                 )
                 print("    Causal path: " + " -> ".join(item.causal_path))
-            print("\nTargeted tests:")
+            print("\nGraph-selected tests:")
             for path in report.targeted_tests:
                 print(f"  - {path}")
-            print("\\nChanged-line coverage baseline tests:")
+            print("\nChanged-line coverage baseline tests:")
             for path in report.coverage_selected_tests:
                 print(f"  - {path}")
-            print("\\nGraph-only test candidates:")
+            print("\nGraph-only test candidates:")
             for path in report.graph_only_tests:
                 print(f"  - {path}")
             for warning in report.warnings:
