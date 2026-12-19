@@ -43,9 +43,7 @@ def test_login():
         diff,
         coverage_data={
             "files": {
-                "src/app/auth.py": {
-                    "contexts": {"1": ["tests/test_coverage.py::test_auth|run"]}
-                }
+                "src/app/auth.py": {"contexts": {"1": ["tests/test_coverage.py::test_auth|run"]}}
             }
         },
     )
@@ -102,9 +100,7 @@ def test_relative_imports_resolve_and_deleted_modules_propagate(tmp_path: Path):
     write(
         tmp_path,
         "src/pkg/consumer.py",
-        "from . import core\n"
-        "\ndef use():\n"
-        "    return core.run()\n",
+        "from . import core\n\ndef use():\n    return core.run()\n",
     )
     core_path.unlink()
     diff = (
