@@ -348,7 +348,7 @@ def analyze_consequences(
     if coverage_data is not None:
         coverage_files = coverage_data.get("files", {})
         for item in parsed:
-        item.path.replace("\\", "/")
+            file_path = item.path.replace("\\", "/")
             file_record = next(
                 (
                     value
