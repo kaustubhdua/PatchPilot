@@ -72,6 +72,8 @@ def main(argv: list[str] | None = None) -> int:
                     f"({item.relationship}, {item.confidence} confidence)"
                 )
                 print("    Causal path: " + " -> ".join(item.causal_path))
+                for evidence in item.edge_evidence:
+                    print(f"    Evidence: {evidence}")
             print("\nGraph-selected tests:")
             for path in report.targeted_tests:
                 print(f"  - {path}")
