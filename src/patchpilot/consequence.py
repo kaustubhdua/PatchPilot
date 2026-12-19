@@ -250,7 +250,7 @@ def analyze_consequences(
     changed = sorted({
             file_path = item.path.replace("\\", "/")
         for item in parsed
-        if item.path and not item.deleted
+        if item.path
     })
     changed.extend(sorted({
         item.old_path.replace("\\", "/")
