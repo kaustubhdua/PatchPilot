@@ -13,8 +13,24 @@ def write(root: Path, path: str, content: str) -> None:
 
 def test_change_propagates_to_importers_and_downstream_tests(tmp_path: Path):
     write(tmp_path, "src/app/auth.py", "def validate_session(token):\n    return bool(token)\n")
-    write(tmp_path, "src/app/middleware.py", "from app.auth import validate_session\n\ndef guard(token):\n    return validate_session(token)\n")
-    write(tmp_path, "tests/test_login.py", "from app.middleware import guard\n\ndef test_login():\n    assert guard('x')\n")
+    write(
+        tmp_path,
+        "src/app/middleware.py",
+        """from app.auth import validate_session
+
+def guard(token):
+    return validate_session(token)
+""",
+    )
+    write(
+        tmp_path,
+        "tests/test_login.py",
+        """from app.middleware import guard
+
+def test_login():
+    assert guard('x')
+""",
+    )
 
     diff = (
         "diff --git a/src/app/auth.py b/src/app/auth.py\n"
