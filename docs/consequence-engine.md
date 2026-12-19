@@ -32,6 +32,8 @@ Get machine-readable JSON:
 patchpilot consequence --repo-root . --diff-file change.diff --json
 
 # Optional: compare against coverage.py per-test contexts for changed lines
+python -m pip install pytest-cov coverage
+pytest --cov=src --cov-context=test
 coverage json --show-contexts -o coverage.json
 patchpilot consequence --repo-root . --diff-file change.diff --coverage-json coverage.json
 ```
