@@ -29,7 +29,9 @@ def build_parser() -> argparse.ArgumentParser:
     command.add_argument("--base-ref", default="base")
     command.add_argument("--head-ref", default="head")
     command.add_argument("--json", action="store_true", help="Print the full JSON response.")
-    consequence = subparsers.add_parser("consequence", help="Trace downstream impact in a local Python repository.")
+    consequence = subparsers.add_parser(
+        "consequence", help="Trace downstream impact in a local Python repository."
+    )
     consequence.add_argument("--repo-root", type=Path, required=True)
     consequence.add_argument("--diff-file", type=Path, required=True)
     consequence.add_argument("--max-depth", type=int, default=5)
@@ -48,10 +50,15 @@ def main(argv: list[str] | None = None) -> int:
                 print(json.dumps(report.to_dict(), indent=2))
                 return 0
             print(f"Consequence analysis: {len(report.changed_files)} changed file(s)")
-            print(f"Indexed {report.graph_stats.get('modules', 0)} modules and {report.graph_stats.get('edges', 0)} dependency edges.")
+            modules = report.graph_stats.get("modules", 0)
+            edges = report.graph_stats.get("edges", 0)
+            print(f"Indexed {modules} modules and {edges} dependency edges.")
             print("\nDownstream impact:")
             for item in report.impacted_files:
-                print(f"  [depth {item.depth}] {item.path} ({item.relationship}, {item.confidence} confidence)")
+                print(
+                    f"  [depth {item.depth}] {item.path} "
+                    f"({item.relationship}, {item.confidence} confidence)"
+                )
                 print("    Causal path: " + " -> ".join(item.causal_path))
             print("\nTargeted tests:")
             for path in report.targeted_tests:
