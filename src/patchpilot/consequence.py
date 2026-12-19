@@ -227,7 +227,7 @@ def index_repository(
                     ))
 
     # Deduplicate exact edges while preserving deterministic ordering.
-    unique = {(edge.source, edge.target, edge.kind, edge.evidence): edge for edge in edges}
+    unique = {(edge.source, edge.target, edge.kind): edge for edge in edges}
     return modules, sorted(unique.values(), key=lambda e: (e.source, e.target, e.kind)), warnings
 
 
