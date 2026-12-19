@@ -51,6 +51,9 @@ def main(argv: list[str] | None = None) -> int:
                 if args.coverage_json
                 else None
             )
+            report = analyze_consequences(
+                args.repo_root, diff, max_depth=args.max_depth, coverage_data=coverage_data
+            )
             if args.json:
                 print(json.dumps(report.to_dict(), indent=2))
                 return 0
