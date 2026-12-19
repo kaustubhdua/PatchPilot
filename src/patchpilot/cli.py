@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -35,6 +36,7 @@ def build_parser() -> argparse.ArgumentParser:
     consequence.add_argument("--repo-root", type=Path, required=True)
     consequence.add_argument("--diff-file", type=Path, required=True)
     consequence.add_argument("--max-depth", type=int, default=5)
+    consequence.add_argument("--coverage-json", type=Path, help="coverage.py JSON exported with --show-contexts.")
     consequence.add_argument("--json", action="store_true", help="Print the full JSON report.")
     return parser
 
@@ -44,9 +46,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "consequence":
             diff = args.diff_file.read_text(encoding="utf-8")
-            report = analyze_consequences(args.repo_root, diff, max_depth=args.max_depth)
+            coverage_data = (\n                json.loads(args.coverage_json.read_text(encoding="utf-8"))\n                if args.coverage_json\n                else None\n            )\n            report = analyze_consequences(\n                args.repo_root, diff, max_depth=args.max_depth, coverage_data=coverage_data\n            )
             if args.json:
-                import json
                 print(json.dumps(report.to_dict(), indent=2))
                 return 0
             print(f"Consequence analysis: {len(report.changed_files)} changed file(s)")
@@ -62,6 +63,12 @@ def main(argv: list[str] | None = None) -> int:
                 print("    Causal path: " + " -> ".join(item.causal_path))
             print("\nTargeted tests:")
             for path in report.targeted_tests:
+                print(f"  - {path}")
+            print("\\nChanged-line coverage baseline tests:")
+            for path in report.coverage_selected_tests:
+                print(f"  - {path}")
+            print("\\nGraph-only test candidates:")
+            for path in report.graph_only_tests:
                 print(f"  - {path}")
             for warning in report.warnings:
                 print(f"WARNING: {warning}")
