@@ -8,9 +8,9 @@ from __future__ import annotations
 import ast
 import importlib.util
 from collections import deque
+from collections.abc import Iterable
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Iterable
 
 from patchpilot.parser import parse_unified_diff
 
@@ -226,7 +226,10 @@ def index_repository(
                             source=module.path,
                             target=owner,
                             kind="calls-symbol",
-                            evidence=f"{module.path}:{caller} calls symbol {callee} defined in {owner}",
+                            evidence=(
+                                f"{module.path}:{caller} calls symbol {callee} "
+                                f"defined in {owner}"
+                            ),
                         )
                     )
 
