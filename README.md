@@ -127,13 +127,30 @@ Input is limited to 500,000 characters and request bodies are capped at 4 MB bef
 | Pull-request summary workflow | Implemented; see workflow and CI status |
 | Full language-aware semantic analysis | Not implemented |
 | Broad, independently labeled benchmark | Not yet available |
-| Repository-wide call graph and impact analysis | Not implemented |
+| Repository-wide consequence analysis | Initial Python AST import/call graph prototype; not full semantic analysis |
 | Autonomous patch generation or execution | Not implemented |
 | Hosted public demo | Not currently configured |
 
 Current rules flag patterns such as sensitive-looking paths, dependency manifest changes, broad diffs, risky constructs in added lines (for example shell execution or disabled TLS verification), and production changes without a corresponding test file in the diff.
 
 These signals are heuristics. Path matching can be noisy, tokens can be benign in context, binary contents are not analyzed, and full Git diff grammar coverage remains a work in progress. Do not use the score as a merge gate without independent validation.
+
+## Repository consequence analysis (initial prototype)
+
+PatchPilot now offers an opt-in local command that indexes a checked-out Python repository, follows reverse import dependencies from changed files, and reports potentially affected downstream modules and import-reachable test files with causal file paths. It uses static AST parsing only; it does not import, execute, clone, or install project code. This is an early Python-only prototype, not a complete call graph or proof of regression.
+
+~~~bash
+patchpilot consequence --repo-root . --diff-file change.diff
+patchpilot consequence --repo-root . --diff-file change.diff --json
+
+# Optional changed-line baseline from coverage.py per-test contexts
+python -m pip install pytest-cov coverage
+pytest --cov=src --cov-context=test
+coverage json --show-contexts -o coverage.json
+patchpilot consequence --repo-root . --diff-file change.diff --coverage-json coverage.json
+~~~
+
+See [consequence engine documentation](docs/consequence-engine.md) for supported relationships, confidence boundaries, and the planned benchmark.
 
 ## GitHub Actions
 

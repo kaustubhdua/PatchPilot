@@ -38,3 +38,8 @@ PatchPilot is a deterministic diff-triage service. The MVP accepts unified diff 
 ## Extension guidance
 
 Keep parsing, rule detection, scoring and recommendations independently testable. Give each rule a stable identifier and add both positive and negative examples. Add language-aware parsers only when their accuracy can be measured against a labeled corpus.
+
+
+## Repository consequence analysis (initial)
+
+The opt-in `consequence.py` path indexes a local Python checkout with the built-in AST parser. It extracts module imports, defined symbol names, and simple call-name references, then traverses reverse dependency edges from changed paths to identify potentially affected dependents and test files. Each reported impact includes a file-level causal path and relationship type. Import edges are medium-confidence structural evidence; unresolved bare call-name matches are low-confidence hints. The implementation does not import or execute project code. See [consequence-engine.md](consequence-engine.md) for CLI usage and limitations.
